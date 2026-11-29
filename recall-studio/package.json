@@ -1,0 +1,1 @@
+{"name":"recall-studio","private":true,"version":"1.0.0","type":"module","scripts":{"build":"node build.mjs","start":"python3 -m http.server 8000 --bind 127.0.0.1 --directory dist"},"dependencies":{"pdfjs-dist":"5.6.205"}}
