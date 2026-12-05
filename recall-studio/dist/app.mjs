@@ -1,3 +1,4 @@
+import {studio, dashboard} from './studio.mjs';
 import {buildQuiz} from './engine.mjs';
 import {readPDF} from './pdf.mjs';
 const $=id=>document.getElementById(id),root=$('app');
@@ -26,14 +27,21 @@ function register(login=false){
   };
 }
 function home(){
-  version++;round=null;$('nav').innerHTML='<button id="logout" class="secondary">Sign out</button>';button('logout',()=>{version++;sessionStorage.removeItem('recall.user');profile=null;register(true)});
-  const past=history();
-  root.innerHTML='<div class="split"><section class="hero"><div><p class="label">Practice workspace</p><h1>Take a quiz</h1><p>Choose a PDF of your notes or question paper.</p><button id="take" class="secondary">Choose a PDF</button></div><div class="cards" aria-hidden="true"></div></section><article><div class="label">Your progress</div><h2>Practice history</h2>'+ (past.length?past.slice().reverse().map(h=>'<div class="history"><b>'+escape(h.title)+'</b><br>'+escape(h.mode)+' · '+escape(h.score)+'/'+escape(h.total)+' correct<br><small>'+escape(new Date(h.time).toLocaleString())+'</small></div>').join(''):'<p>Your completed quizzes and scores will appear here.</p>')+'</article></div>';
-  button('take',upload);
+  version++; round=null;
+  const signed=Boolean(profile);
+  $('nav').innerHTML='<button id="account" class="secondary">'+(signed?'Sign out':'My profile')+'</button>';
+  button('account',()=>{version++;if(signed){sessionStorage.removeItem('recall.user');profile=null;home()}else register()});
+  dashboard(root,history(),upload,openStudio);
+}
+function openStudio(type){
+  const ticket=++version;
+  studio(root,type,profile||'guest',()=>version===ticket,(items,title,mode)=>{
+    round={items,title,mode,index:0,answers:[]};question();
+  });
 }
 function upload(){
   const ticket=++version;
-  root.innerHTML='<article class="narrow"><div class="label">New quiz</div><h2>Choose your material</h2><p>Upload a selectable-text PDF with definitions or numbered MCQs and an answer key. Your PDF is processed on this device.</p><label for="file">Study PDF</label><input type="file" id="file" accept="application/pdf,.pdf"><small>Up to 15 MB and 200 pages</small><label for="mode">Quiz mode</label><select id="mode"><option>Practice</option><option>Exam</option></select><small>Practice gives instant feedback. Exam reveals solutions after submission.</small><p id="status" role="status"></p><button id="generate">Generate quiz</button><button id="sample" class="secondary">Use USS 101 sample PDF</button><button id="home" class="secondary">Home</button></article>';
+  root.innerHTML='<article class="narrow"><div class="label">New quiz</div><h2>Choose your material</h2><p>Upload a selectable-text PDF with definitions or numbered MCQs and an answer key. Your PDF is processed on this device.</p><label for="file">Study PDF</label><input type="file" id="file" accept="application/pdf,.pdf"><small>Up to 15 MB and 200 pages</small><label for="mode">Quiz mode</label><select id="mode"><option>Practice</option><option>Exam</option></select><small>Practice gives instant feedback. Exam reveals solutions after submission.</small><p id="status" role="status"></p><button id="aiquiz" class="secondary">Draft MCQs with AI</button><button id="generate">Generate quiz</button><button id="sample" class="secondary">Use USS 101 sample PDF</button><button id="home" class="secondary">Home</button></article>';
   button('home',home);
   async function load(sample){
     const file=$('file').files[0];if(!sample&&!file){$('status').textContent='Choose a PDF first.';return}
@@ -50,7 +58,7 @@ function upload(){
       root.innerHTML='<article class="narrow"><div class="label">'+escape(mode)+' mode</div><h2>Your quiz is ready</h2><p>'+questions.length+' questions from '+escape(round.title)+'.</p>'+(skipped?'<p>'+skipped+' questions skipped because their answers could not be verified.</p>':'')+'<button id="begin">Start quiz</button><button id="back" class="secondary">Change PDF</button></article>';button('begin',question);button('back',upload);
     }catch(err){if(ticket===version){$('status').textContent=err.message;$('generate').disabled=$('sample').disabled=false}}
   }
-  button('generate',()=>load(false));button('sample',()=>load(true));
+  button('aiquiz',()=>openStudio('quiz'));button('generate',()=>load(false));button('sample',()=>load(true));
 }
 function question(){
   const {items,index,answers,mode}=round,q=items[index],picked=answers[index],done=picked!==undefined,practice=mode==='Practice';
@@ -69,4 +77,6 @@ function finish(){
   root.innerHTML='<article class="narrow"><div class="label">Quiz results</div><h1>'+score+' / '+items.length+'</h1><p>'+Math.round(score*100/items.length)+'% accuracy · '+escape(title)+'</p><button id="home">Back to home</button>'+(wrong.length?'<button class="secondary" id="retry">Retry missed questions</button><h2 class="space">Review your answers</h2>'+wrong.map(({q,i})=>'<div class="history"><b>'+escape(q.q)+'</b><p>Your answer · '+escape(q.opts[answers[i]])+'<br>Correct answer · '+escape(q.opts[q.key])+'</p><p>'+escape(q.why)+'</p></div>').join(''):'<p class="space">Every answer was correct.</p>')+'</article>';
   button('home',home);if(wrong.length)button('retry',()=>{round={items:wrong.map(o=>o.q),index:0,answers:[],mode:'Practice',title:title+' (review)'};question()});
 }
-if(profile&&read('recall.profile.'+profile,null))home();else register();
+button('desk',home);
+button('guide',()=>$('help').showModal());
+home();

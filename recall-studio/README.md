@@ -1,10 +1,6 @@
-# Recall Studio
-Register a browser-local profile with an email address and phone number. Choose a selectable-text PDF to practise or take an exam, then review missed answers and score history. Profiles and scores are specific to a browser. Contact details are hashed locally. This version does not provide verified accounts, cloud sync or OCR.
+# Studia AI
+Student workspace with quizzes, editable assignments and practical records. Run npm install, npm run build, then python -m http.server 8000 --directory dist. Vercel root directory is recall-studio.
 
-The reader recognises the included USS 101 set, numbered MCQs with an inline answer or final numbered key, and definition sentences in English notes. Unresolved MCQs are skipped or reported. It does not use an external AI service.
+PDF.js reads selectable text on device. Quiz Studio supports keyed papers, English definitions and the 50-question USS 101 sample. Guest and profile history and studio drafts live in browser storage. Profiles are local and contacts are unverified. Clear site data to reset.
 
-## Local development
-Install Node 22.13+ and Python 3. From this folder run `npm install`, `npm run build`, then `npm start`. Open http://localhost:8000.
-
-## Vercel
-Import the GitHub repository and choose `recall-studio` as the Root Directory. The project configuration builds the PDF reader and sample into `dist`.
+Puter sign-in and user allowance are required for AI drafting. Verify generated text, quiz keys and references. Wikipedia lookup is optional and user-directed. Print using A4, enabling background graphics for double rules. Practical records support a cropped manual figure, linear process diagram and student observations. OCR and automated technical drawing verification are outside this release.
