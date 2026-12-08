@@ -14,9 +14,9 @@ export function setupQuiz(root,active,begin,openDraft){
     <ul id="filelist"></ul><button type="button" class="secondary" id="sample">Try the USS 101 sample paper</button>
     <details><summary>Paste text instead or add extra notes</summary><textarea rows="4" id="pasted" aria-label="Pasted study material"></textarea></details></fieldset>
     <fieldset><legend>Question source</legend><label><input type="radio" name="source" value="ai" checked> Generate MCQs with AI</label><label><input type="radio" name="source" value="paper"> Use questions from my paper</label><small id="privacy"></small></fieldset>
-    <fieldset><legend>Quiz settings</legend><label for="count">Question count <output id="total">10</output></label>
-    <input type="range" id="count" min="10" max="50" step="10" value="10"><div class="ticks" aria-hidden="true"><span>10</span><span>20</span><span>30</span><span>40</span><span>50</span></div>
-    <div class="pair"><label>Mode<select id="qmode"><option>Practice</option><option>Exam</option></select></label><label>Screenshot text<select id="lang"><option value="eng">English</option><option value="eng+hin">Hindi + English</option></select></label></div>
+    <fieldset><legend>Quiz settings</legend><div class="count-panel"><div class="count-heading"><label for="count">Question count</label><output for="count" id="total">10</output></div>
+    <input type="range" id="count" min="10" max="50" step="10" value="10"><div class="ticks" aria-hidden="true"><span>10</span><span>20</span><span>30</span><span>40</span><span>50</span></div></div>
+    <div class="quiz-mode"><label>Mode<select id="qmode"><option>Practice</option><option>Exam</option></select></label></div>
     <small>Practice explains each answer. Exam shows solutions at the end.</small></fieldset>
     <p id="qstatus" role="status"></p><button id="make">Generate 10 MCQs</button><button id="draft" class="secondary">Open quiz draft</button></article>`;
   const get=id=>root.querySelector('#'+id),form=root.querySelector('article'),input=get('files'),fileList=get('filelist');
@@ -27,6 +27,7 @@ export function setupQuiz(root,active,begin,openDraft){
   function sync(){
     const count=get('count').value,ai=source()==='ai';
     get('total').textContent=count;
+    get('count').style.setProperty('--fill', ((Number(count)-10)/40)*100+'%');
     get('make').textContent=(ai?'Generate ':'Prepare ')+count+' MCQs';
     get('privacy').textContent=ai?'Extracted text goes to Puter when you generate. Your Puter sign-in and account allowance apply.':'Reads keyed questions and supported definitions on this device.';
     if(ai&&!aiReady)loadAI().then(()=>aiReady=true).catch(()=>{});
@@ -65,7 +66,7 @@ export function setupQuiz(root,active,begin,openDraft){
   }
   get('make').onclick=async()=>{
     if(busy)return;
-    const ai=source()==='ai',count=Number(get('count').value),mode=get('qmode').value,lang=get('lang').value,paste=get('pasted').value.trim();
+    const ai=source()==='ai',count=Number(get('count').value),mode=get('qmode').value,paste=get('pasted').value.trim();
     if(!files.length&&!sample&&!paste)return status('Add a file, select the sample, or paste notes first.');
     for(const f of files){
       if(!extensions.includes(f.name.split('.').pop().toLowerCase()))return status(f.name+' · Unsupported file. Export it as PDF, PNG, XLSX or text.');
@@ -84,9 +85,8 @@ export function setupQuiz(root,active,begin,openDraft){
         if(!active())return;
         const report=t=>status((i+1)+' / '+localFiles.length+' · '+file.name+' · '+t);report('Reading…');
         try{
-          let entry=cache.get(file);
-          if(entry?.lang!==lang){entry={lang,text:await readMaterial(file,report,lang)};cache.set(file,entry)}
-          sources.push({name:file.name,text:entry.text});
+          if(!cache.has(file)) cache.set(file,await readMaterial(file,report));
+          sources.push({name:file.name,text:cache.get(file)});
         }catch(e){throw Error(file.name+' · '+e.message)}
       }
       if(paste)sources.push({name:'Pasted notes',text:paste});

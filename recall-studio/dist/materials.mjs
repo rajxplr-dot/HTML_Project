@@ -46,7 +46,7 @@ async function spreadsheet(file) {
   }
   return result.join('\n\n');
 }
-export async function readMaterial(file,progress,language='eng') {
+export async function readMaterial(file,progress) {
   const ext=file.name.split('.').pop().toLowerCase();
   if(!extensions.includes(ext)) throw Error('Unsupported format. Export as PDF, XLSX, DOCX, PNG or text.');
   if(file.size>15*1024*1024) throw Error('File exceeds 15 MB.');
@@ -54,7 +54,7 @@ export async function readMaterial(file,progress,language='eng') {
   async function recognize(input) {
     if(!worker){
       const engine=await library('ocr','Tesseract');
-      worker=await engine.createWorker(language,1,{
+      worker=await engine.createWorker('eng+hin',1,{
         workerPath:new URL('./vendor/ocr-worker.js',import.meta.url).href,
         logger:m=>progress('OCR · '+m.status+' '+Math.round((m.progress||0)*100)+'%')
       });
