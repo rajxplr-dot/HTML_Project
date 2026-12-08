@@ -92,7 +92,7 @@ export function setupQuiz(root,active,begin,openDraft){
       let items,skipped=0;
       if(ai){
         const ask=async prompt=>{
-          const result=await timeout(window.puter.ai.chat(prompt),120000);
+          const result=await timeout(window.puter.ai.chat(prompt,{model:"openai/gpt-5-mini"}),120000);
           const body=result?.message?.content;
           return Array.isArray(body)?body.map(x=>x.text||'').join(''):String(body||'');
         };
