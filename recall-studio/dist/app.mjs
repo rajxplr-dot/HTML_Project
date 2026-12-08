@@ -1,6 +1,5 @@
 import {studio, dashboard} from './studio.mjs';
-import {buildQuiz} from './engine.mjs';
-import {readPDF} from './pdf.mjs';
+import {setupQuiz} from './quiz-setup.mjs';
 const $=id=>document.getElementById(id),root=$('app');
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const read=(k,d)=>JSON.parse(localStorage.getItem(k)||JSON.stringify(d));
@@ -40,25 +39,11 @@ function openStudio(type){
   });
 }
 function upload(){
-  const ticket=++version;
-  root.innerHTML='<article class="narrow"><div class="label">New quiz</div><h2>Choose your material</h2><p>Upload a selectable-text PDF with definitions or numbered MCQs and an answer key. Your PDF is processed on this device.</p><label for="file">Study PDF</label><input type="file" id="file" accept="application/pdf,.pdf"><small>Up to 15 MB and 200 pages</small><label for="mode">Quiz mode</label><select id="mode"><option>Practice</option><option>Exam</option></select><small>Practice gives instant feedback. Exam reveals solutions after submission.</small><p id="status" role="status"></p><button id="aiquiz" class="secondary">Draft MCQs with AI</button><button id="generate">Generate quiz</button><button id="sample" class="secondary">Use USS 101 sample PDF</button><button id="home" class="secondary">Home</button></article>';
-  button('home',home);
-  async function load(sample){
-    const file=$('file').files[0];if(!sample&&!file){$('status').textContent='Choose a PDF first.';return}
-    const mode=$('mode').value;
-    try{
-      $('generate').disabled=$('sample').disabled=true;
-      if(!sample&&file.size>15*1024*1024)throw Error('Choose a file under 15 MB.');
-      const bytes=new Uint8Array(sample?await (await fetch('./Quiz-Set-1.pdf')).arrayBuffer():await file.arrayBuffer());
-      const text=await readPDF(bytes,(n,total)=>{if(ticket===version)$('status').textContent='Reading page '+n+' of '+total+'…'});
-      const bank=await (await fetch('./bank.json')).json();
-      if(ticket!==version)return;
-      const {questions,skipped}=buildQuiz(text,bank);
-      round={items:questions,answers:[],index:0,title:sample?'USS 101 · Quiz Set 1':file.name,mode};
-      root.innerHTML='<article class="narrow"><div class="label">'+escape(mode)+' mode</div><h2>Your quiz is ready</h2><p>'+questions.length+' questions from '+escape(round.title)+'.</p>'+(skipped?'<p>'+skipped+' questions skipped because their answers could not be verified.</p>':'')+'<button id="begin">Start quiz</button><button id="back" class="secondary">Change PDF</button></article>';button('begin',question);button('back',upload);
-    }catch(err){if(ticket===version){$('status').textContent=err.message;$('generate').disabled=$('sample').disabled=false}}
-  }
-  button('aiquiz',()=>openStudio('quiz'));button('generate',()=>load(false));button('sample',()=>load(true));
+  const ticket = ++version;
+  setupQuiz(root, () => version === ticket, (items, title, mode) => {
+    round = {items, title, mode, index: 0, answers: []};
+    question();
+  }, () => openStudio('quiz'));
 }
 function question(){
   const {items,index,answers,mode}=round,q=items[index],picked=answers[index],done=picked!==undefined,practice=mode==='Practice';

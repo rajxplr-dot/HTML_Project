@@ -21,7 +21,7 @@ export function checkQuiz(data){
   return data;
 }
 let sdk;
-function loadAI(){
+export function loadAI(){
   if(window.puter)return Promise.resolve();
   if(!sdk)sdk=new Promise((resolve,reject)=>{
     const s=document.createElement('script');s.src='https://js.puter.com/v2/';

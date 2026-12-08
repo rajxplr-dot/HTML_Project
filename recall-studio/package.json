@@ -1,1 +1,16 @@
-{"name":"recall-studio","private":true,"version":"1.0.0","type":"module","scripts":{"build":"node build.mjs","start":"python3 -m http.server 8000 --bind 127.0.0.1 --directory dist"},"dependencies":{"pdfjs-dist":"5.6.205"}}
+{
+  "name": "recall-studio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "python3 -m http.server 8000 --bind 127.0.0.1 --directory dist"
+  },
+  "dependencies": {
+    "pdfjs-dist": "5.6.205",
+    "@e965/xlsx": "0.20.3",
+    "jszip": "3.10.1",
+    "tesseract.js": "5.1.1"
+  }
+}
