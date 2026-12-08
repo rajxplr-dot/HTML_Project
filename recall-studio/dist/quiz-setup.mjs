@@ -11,7 +11,7 @@ export function setupQuiz(root,active,begin,openDraft){
     <fieldset><legend>Study material</legend>
     <label class="droparea" id="drop" for="files"><strong>Add files or drop them here</strong><span>Notes, screenshots, spreadsheets and question papers</span><input id="files" type="file" multiple></label>
     <small>PDF, images, Excel, Word, PowerPoint, OpenDocument, CSV and text · 15 MB per file</small>
-    <ul id="filelist"></ul><button type="button" class="secondary" id="sample">Try the USS 101 sample paper</button>
+    <ul id="filelist"></ul>
     <details><summary>Paste text instead or add extra notes</summary><textarea rows="4" id="pasted" aria-label="Pasted study material"></textarea></details></fieldset>
     <fieldset><legend>Question source</legend><label><input type="radio" name="source" value="ai" checked> Generate MCQs with AI</label><label><input type="radio" name="source" value="paper"> Use questions from my paper</label><small id="privacy"></small></fieldset>
     <fieldset><legend>Quiz settings</legend><div class="count-panel"><div class="count-heading"><label for="count">Question count</label><output for="count" id="total">10</output></div>
@@ -21,7 +21,7 @@ export function setupQuiz(root,active,begin,openDraft){
     <p id="qstatus" role="status"></p><button id="make">Generate 10 MCQs</button><button id="draft" class="secondary">Open quiz draft</button></article>`;
   const get=id=>root.querySelector('#'+id),form=root.querySelector('article'),input=get('files'),fileList=get('filelist');
   const files=[],cache=new WeakMap();
-  let sample=false,busy=false,aiReady=Boolean(window.puter);
+  let busy=false,aiReady=Boolean(window.puter);
   const source=()=>form.querySelector('[name=source]:checked').value;
   const status=t=>{if(active())get('qstatus').textContent=t};
   function sync(){
@@ -34,11 +34,11 @@ export function setupQuiz(root,active,begin,openDraft){
   }
   function list(){
     fileList.replaceChildren();
-    const rows=files.map(f=>f.name);if(sample)rows.push('USS 101 · Sample PDF');
+    const rows=files.map(f=>f.name);
     rows.forEach((name,i)=>{
       const li=document.createElement('li'),remove=document.createElement('button');
       li.append(document.createTextNode(name+' '));remove.textContent='Remove';remove.className='secondary';remove.setAttribute('aria-label','Remove '+name);
-      remove.onclick=()=>{if(busy)return;if(i===files.length)sample=false;else files.splice(i,1);list()};li.append(remove);fileList.append(li);
+      remove.onclick=()=>{if(busy)return;files.splice(i,1);list()};li.append(remove);fileList.append(li);
     });
   }
   function add(items){
@@ -48,7 +48,6 @@ export function setupQuiz(root,active,begin,openDraft){
   }
   input.accept=extensions.map(e=>'.'+e).join(',');input.onchange=()=>{add(input.files);input.value=''};
   get('drop').ondragover=e=>e.preventDefault();get('drop').ondrop=e=>{e.preventDefault();add(e.dataTransfer.files)};
-  get('sample').onclick=()=>{sample=true;form.querySelector('[value=paper]').checked=true;list();sync()};
   get('count').oninput=sync;form.querySelectorAll('[name=source]').forEach(r=>r.onchange=sync);
   get('draft').onclick=openDraft;sync();
   function ready(items,title,mode,count,ai,skipped){
@@ -67,7 +66,7 @@ export function setupQuiz(root,active,begin,openDraft){
   get('make').onclick=async()=>{
     if(busy)return;
     const ai=source()==='ai',count=Number(get('count').value),mode=get('qmode').value,paste=get('pasted').value.trim();
-    if(!files.length&&!sample&&!paste)return status('Add a file, select the sample, or paste notes first.');
+    if(!files.length&&!paste)return status('Add a file or paste notes first.');
     for(const f of files){
       if(!extensions.includes(f.name.split('.').pop().toLowerCase()))return status(f.name+' · Unsupported file. Export it as PDF, PNG, XLSX or text.');
       if(f.size>15*1024**2)return status(f.name+' · Choose a file under 15 MB.');
@@ -80,7 +79,6 @@ export function setupQuiz(root,active,begin,openDraft){
         if(!active())return;
       }
       const sources=[];const localFiles=[...files];
-      if(sample){const res=await fetch('./Quiz-Set-1.pdf');if(!res.ok)throw Error('Sample PDF unavailable.');localFiles.push(new File([await res.blob()],'USS 101.pdf'))}
       for(const [i,file] of localFiles.entries()){
         if(!active())return;
         const report=t=>status((i+1)+' / '+localFiles.length+' · '+file.name+' · '+t);report('Reading…');
